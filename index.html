@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Constructor Pro - Read & Click (Slashes)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #6C5CE7;
+            --accent-green: #A3DE83;
+            --error-red: #FF7675;
+            --success-green: #00B894;
+            --manual-blue: #0984e3;
+            --bg-color: #E8E8E8;
+            --card-bg: #FFFFFF;
+            --text-color: #2D3436;
+            --line-color: #000000;
+            --speed-btn-bg: #F0F2F5;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            font-family: 'Nunito', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overscroll-behavior: none; 
+        }
+
+        .card {
+            background: var(--card-bg);
+            width: 90%;
+            max-width: 600px;
+            border-radius: 30px;
+            padding: 40px 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            position: relative;
+            min-height: 450px;
+        }
+
+        .copyright {
+            font-size: 10px;
+            color: #FFFFFF;
+            margin-bottom: -15px;
+            width: 100%;
+            text-align: center;
+            cursor: text;
+            z-index: 1;
+        }
+        
+        .copyright::selection {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            font-size: 28px;
+            margin: 0;
+            font-weight: 800;
+        }
+
+        .play-btn, .result-btn, .retry-btn {
+            background: linear-gradient(135deg, #8E78FF, #6C5CE7);
+            color: white;
+            border: none;
+            padding: 12px 40px;
+            font-size: 18px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 700;
+            box-shadow: 0 10px 20px rgba(108, 92, 231, 0.3);
+            transition: transform 0.1s, box-shadow 0.1s;
+            z-index: 10;
+        }
+
+        .retry-btn {
+            background: var(--text-color);
+            box-shadow: 0 10px 20px rgba(45, 52, 54, 0.3);
+            margin-top: 10px;
+        }
+
+        .play-btn:active, .result-btn:active, .retry-btn:active {
+            transform: scale(0.95);
+        }
+
+        .play-btn:disabled {
+            background: #dfe6e9;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .marquee-container {
+            width: 100%;
+            height: 180px;
+            position: relative;
+            overflow: hidden;
+            background: #F8F9FA;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            -webkit-mask-image: linear-gradient(to right, transparent 0%, black 5%, black 95%, transparent 100%);
+            mask-image: linear-gradient(to right, transparent 0%, black 5%, black 95%, transparent 100%);
+            touch-action: pan-y;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .marquee-container.manual-mode {
+            cursor: grab;
+            border: 2px solid var(--manual-blue);
+        }
+        .marquee-container.manual-mode:active {
+            cursor: grabbing;
+        }
+
+        .marquee-track {
+            white-space: nowrap;
+            position: absolute;
+            will-change: transform;
+            display: flex; 
+            align-items: center;
+            left: 0;
+        }
+
+        .word {
+            font-size: 24px;
+            color: var(--text-color);
+            margin: 0 8px;
+            font-weight: 700;
+        }
+
+        /* Класс для знаков препинания, чтобы визуально придвинуть их к предыдущему слову */
+        .punctuation-mark {
+            margin-left: -4px !important; 
+            margin-right: 8px;
+        }
+
+        .stacked-container {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 0 10px;
+            position: relative;
+            vertical-align: middle;
+        }
+
+        .stack-item {
+            font-size: 24px;
+            line-height: 1.2;
+            padding: 4px 12px;
+            border: 1px solid #000;
+            border-radius: 8px;
+            background-color: #fff;
+            cursor: pointer;
+            font-weight: 700;
+            color: var(--text-color);
+            transition: all 0.2s;
+            min-width: 60px;
+            text-align: center;
+            white-space: nowrap; /* Чтобы фразы не ломались внутри кнопки */
+        }
+
+        .stack-item:hover {
+            background-color: #f0f0f0;
+        }
+
+        .separator-line {
+            width: 100%;
+            height: 2px;
+            background-color: var(--line-color);
+            margin: 4px 0;
+            border-radius: 1px;
+        }
+
+        .stack-item.selected {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+            box-shadow: 0 4px 10px rgba(108, 92, 231, 0.4);
+        }
+        
+        .stack-item.muted {
+            opacity: 0.4;
+            border-color: #ccc;
+            background-color: #f9f9f9;
+        }
+
+        .speed-controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 10px;
+        }
+
+        .speed-btn {
+            background-color: var(--speed-btn-bg);
+            border: 1px solid transparent;
+            color: #636e72;
+            padding: 8px 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-family: 'Nunito', sans-serif;
+            font-weight: 700;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .speed-btn:hover {
+            background-color: #dfe6e9;
+        }
+
+        .speed-btn.active {
+            background-color: var(--accent-green);
+            color: #2d3436;
+            box-shadow: 0 4px 10px rgba(163, 222, 131, 0.5);
+        }
+
+        .my-control-btn {
+            background-color: transparent;
+            border: 2px solid var(--manual-blue);
+            color: var(--manual-blue);
+            padding: 8px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-family: 'Nunito', sans-serif;
+            font-weight: 700;
+            font-size: 14px;
+            transition: all 0.2s;
+            margin-top: 8px;
+        }
+
+        .my-control-btn:hover {
+            background-color: rgba(9, 132, 227, 0.1);
+        }
+
+        .my-control-btn.active {
+            background-color: var(--manual-blue);
+            color: white;
+            box-shadow: 0 4px 10px rgba(9, 132, 227, 0.4);
+        }
+
+        .result-area {
+            display: none;
+            text-align: left;
+            font-size: 18px;
+            line-height: 1.6;
+            color: var(--text-color);
+            background: #F8F9FA;
+            padding: 20px;
+            border-radius: 15px;
+            width: 100%;
+            box-sizing: border-box;
+            animation: fadeIn 0.5s;
+            margin-bottom: 20px;
+        }
+
+        .result-area span.correct-answer {
+            color: var(--success-green);
+            font-weight: 800;
+        }
+
+        .result-area span.wrong-choice-text {
+            color: var(--error-red);
+            font-weight: 800;
+        }
+
+        .result-area span.missing-answer {
+            display: inline-block;
+            width: 40px; 
+            border-bottom: 3px solid var(--error-red);
+            margin: 0 2px;
+            vertical-align: bottom;
+            height: 1em; 
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <div class="copyright">Elaborated by Vladislav Isangalin. Any usage for profit is prohibited. Copyright</div>
+        
+        <h1>Read & Click</h1>
+        
+        <button class="play-btn" id="togglePlay">Play</button>
+
+        <div class="marquee-container" id="marqueeContainer">
+            <div class="marquee-track" id="track"></div>
+        </div>
+
+        <button class="result-btn hidden" id="showResultBtn">Show the text</button>
+        <div class="result-area" id="resultText"></div>
+        <button class="retry-btn hidden" id="tryAgainBtn">Try again</button>
+
+        <div class="speed-controls" id="speedControls"></div>
+    </div>
+
+    <script>
+        // Обновленный формат текста: /верно/неверно/
+        // Априори первый элемент внутри слешей - верный.
+        const rawText = '"The Midnight Star". The town of Silver Creek /is known/knew/ for its amazing Christmas party. The square /was filled/filled/ with people, and festive music /was being played/was played/. Suddenly, a problem /was announced/announced/. "The Golden Star /has been stolen/will be stolen/!" cried the mayor. This star is placed on the tree every year at midnight. It must /be found/found/ quickly. Strange footprints were seen leading to the old clock tower. Sarah, the event manager, ran inside. Mr. Higgins, the cleaner, /was found/found/ there with the star. "It was found in the snow," Mr. Higgins explained. "It is /being cleaned/cleaning/ right now." They rushed back to the square. At 11:59 PM, the star was lifted to the top of the tree. The lights /were turned on/turned on/, and the crowd cheered. "Christmas /has been saved/is being saved/!" they shouted. This exciting night will /be remembered/remembered/ forever.';
+
+        const track = document.getElementById('track');
+        const container = document.getElementById('marqueeContainer');
+        const toggleBtn = document.getElementById('togglePlay');
+        const showResultBtn = document.getElementById('showResultBtn');
+        const tryAgainBtn = document.getElementById('tryAgainBtn');
+        const speedControls = document.getElementById('speedControls');
+        const resultTextArea = document.getElementById('resultText');
+
+        let animation = null;
+        let isPlaying = false;
+        let isManualMode = false;
+        
+        let currentSpeed = 0.1;
+        
+        let currentTranslateX = 0;
+        
+        let isDragging = false;
+        let startX = 0;
+        let startTranslateX = 0;
+        let hasMoved = false; 
+
+        let userChoices = {};
+        let textStructure = []; 
+
+        function init() {
+            buildDOM();
+            createControls();
+            
+            currentTranslateX = container.offsetWidth;
+            track.style.transform = `translateX(${currentTranslateX}px)`;
+            
+            setupAnimation(currentTranslateX);
+            updateSpeedUI(currentSpeed);
+        }
+
+        function buildDOM() {
+            track.innerHTML = '';
+            textStructure = [];
+            userChoices = {}; 
+
+            // Регулярное выражение для поиска структуры /option1/option2/
+            // Группа 1 - первый вариант (правильный)
+            // Группа 2 - второй вариант (неправильный)
+            const regex = /\/([^\/]+)\/([^\/]+)\//g;
+            
+            let lastIndex = 0;
+            let match;
+            let pairIndex = 0;
+
+            // Проходим по всему тексту и ищем совпадения
+            while ((match = regex.exec(rawText)) !== null) {
+                // 1. Обрабатываем текст ДО совпадения (статичный текст)
+                const textBefore = rawText.slice(lastIndex, match.index);
+                if (textBefore) {
+                    addStaticText(textBefore);
+                }
+
+                // 2. Обрабатываем совпадение (выбор)
+                const option1 = match[1]; // Correct
+                const option2 = match[2]; // Incorrect
+                addChoiceBlock(option1, option2, pairIndex++);
+
+                lastIndex = regex.lastIndex;
+            }
+
+            // 3. Обрабатываем текст ПОСЛЕ последнего совпадения
+            const textAfter = rawText.slice(lastIndex);
+            if (textAfter) {
+                addStaticText(textAfter);
+            }
+        }
+
+        // Функция для добавления обычного текста (разбивает по пробелам)
+        function addStaticText(text) {
+            // Разбиваем по пробелам, но сохраняем структуру
+            const words = text.split(' ');
+            
+            words.forEach(word => {
+                if (word.trim() === '') return; // Пропускаем пустые
+
+                const span = document.createElement('span');
+                span.className = 'word';
+                span.textContent = word;
+
+                // Если слово - это знак препинания, добавляем спец класс для красоты
+                if (/^[.,!?;:]+$/.test(word)) {
+                    span.classList.add('punctuation-mark');
+                }
+
+                track.appendChild(span);
+                textStructure.push({ type: 'text', content: word });
+            });
+        }
+
+        // Функция для создания блока выбора
+        function addChoiceBlock(correct, incorrect, id) {
+            // Рандомный порядок отображения
+            const isFlipped = Math.random() > 0.5;
+            const topWord = isFlipped ? incorrect : correct;
+            const bottomWord = isFlipped ? correct : incorrect;
+
+            // Сохраняем структуру для результата
+            textStructure.push({
+                type: 'choice',
+                id: id,
+                correctAnswer: correct
+            });
+
+            const containerDiv = document.createElement('div');
+            containerDiv.className = 'stacked-container';
+
+            const topBtn = document.createElement('button');
+            topBtn.className = 'stack-item';
+            topBtn.textContent = topWord;
+            
+            const line = document.createElement('div');
+            line.className = 'separator-line';
+
+            const bottomBtn = document.createElement('button');
+            bottomBtn.className = 'stack-item';
+            bottomBtn.textContent = bottomWord;
+
+            topBtn.onclick = (e) => handleChoice(e, id, topWord, topBtn, bottomBtn);
+            bottomBtn.onclick = (e) => handleChoice(e, id, bottomWord, bottomBtn, topBtn);
+
+            containerDiv.appendChild(topBtn);
+            containerDiv.appendChild(line);
+            containerDiv.appendChild(bottomBtn);
+            track.appendChild(containerDiv);
+        }
+
+        function handleChoice(e, id, word, selectedEl, otherEl) {
+            e.stopPropagation();
+            
+            if (isManualMode && hasMoved) {
+                return;
+            }
+
+            userChoices[id] = word;
+            selectedEl.classList.add('selected');
+            selectedEl.classList.remove('muted');
+            otherEl.classList.remove('selected');
+            otherEl.classList.add('muted');
+        }
+
+        function createControls() {
+            speedControls.innerHTML = '';
+            const speeds = [0.1, 0.2, 0.3, 0.4, 0.5];
+            
+            speeds.forEach(speed => {
+                const btn = document.createElement('button');
+                btn.className = 'speed-btn';
+                btn.textContent = speed;
+                btn.onclick = () => {
+                    disableManualMode();
+                    currentSpeed = speed;
+                    updateSpeedUI(speed);
+                    
+                    if (animation && animation.playState !== 'finished') {
+                         updateCurrentPosFromAnimation();
+                         setupAnimation(currentTranslateX);
+                         if (isPlaying) animation.play();
+                    }
+                };
+                speedControls.appendChild(btn);
+            });
+
+            const breakDiv = document.createElement('div');
+            breakDiv.style.flexBasis = "100%";
+            speedControls.appendChild(breakDiv);
+
+            const myControlBtn = document.createElement('button');
+            myControlBtn.className = 'my-control-btn';
+            myControlBtn.id = 'manualControlBtn';
+            myControlBtn.textContent = 'My control';
+            myControlBtn.onclick = enableManualMode;
+            speedControls.appendChild(myControlBtn);
+        }
+
+        function setupAnimation(startPos) {
+            if (animation) animation.cancel();
+
+            const trackWidth = track.scrollWidth;
+            const endPos = -trackWidth;
+
+            const distance = Math.abs(startPos - endPos);
+            const baseSpeed = 100; 
+            const velocity = baseSpeed * (currentSpeed * 2); 
+            
+            let duration = (distance / velocity) * 1000;
+            if (duration < 0) duration = 0;
+
+            const keyframes = [
+                { transform: `translateX(${startPos}px)` },
+                { transform: `translateX(${endPos}px)` }
+            ];
+
+            const options = {
+                duration: duration, 
+                fill: 'forwards',
+                easing: 'linear'
+            };
+
+            animation = track.animate(keyframes, options);
+            animation.pause(); 
+
+            animation.onfinish = finishGame;
+        }
+
+        function updateCurrentPosFromAnimation() {
+            const style = window.getComputedStyle(track);
+            const matrix = new WebKitCSSMatrix(style.transform);
+            currentTranslateX = matrix.m41;
+        }
+
+        function updateSpeedUI(activeSpeed) {
+            document.querySelectorAll('.speed-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (parseFloat(btn.textContent) === activeSpeed) {
+                    btn.classList.add('active');
+                }
+            });
+        }
+
+        function enableManualMode() {
+            if (isManualMode) return; 
+
+            isManualMode = true;
+            
+            updateCurrentPosFromAnimation();
+            if (animation) animation.cancel();
+            
+            track.style.transform = `translateX(${currentTranslateX}px)`;
+
+            document.getElementById('manualControlBtn').classList.add('active');
+            container.classList.add('manual-mode');
+            toggleBtn.disabled = true;
+            toggleBtn.textContent = "Manual";
+            
+            document.querySelectorAll('.speed-btn').forEach(btn => btn.classList.remove('active'));
+
+            isPlaying = false;
+        }
+
+        function disableManualMode() {
+            if (!isManualMode) return;
+
+            isManualMode = false;
+            
+            document.getElementById('manualControlBtn').classList.remove('active');
+            container.classList.remove('manual-mode');
+            toggleBtn.disabled = false;
+            toggleBtn.textContent = "Play";
+            toggleBtn.style.background = 'linear-gradient(135deg, #8E78FF, #6C5CE7)';
+
+            setupAnimation(currentTranslateX);
+        }
+
+        // --- Drag & Drop ---
+        container.addEventListener('mousedown', startDrag);
+        container.addEventListener('touchstart', startDrag, {passive: false});
+
+        window.addEventListener('mousemove', moveDrag);
+        window.addEventListener('touchmove', moveDrag, {passive: false});
+
+        window.addEventListener('mouseup', endDrag);
+        window.addEventListener('touchend', endDrag);
+
+        function startDrag(e) {
+            if (!isManualMode) return;
+            isDragging = true;
+            hasMoved = false;
+            
+            startX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+            
+            const style = window.getComputedStyle(track);
+            const matrix = new WebKitCSSMatrix(style.transform);
+            startTranslateX = matrix.m41;
+        }
+
+        function moveDrag(e) {
+            if (!isDragging || !isManualMode) return;
+            
+            const clientX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+            const diff = clientX - startX;
+            
+            if (Math.abs(diff) > 5) {
+                hasMoved = true;
+            }
+
+            currentTranslateX = startTranslateX + diff;
+            
+            if (currentTranslateX > container.offsetWidth) {
+                currentTranslateX = container.offsetWidth;
+            }
+            
+            track.style.transform = `translateX(${currentTranslateX}px)`;
+            
+            const trackWidth = track.scrollWidth;
+            if (currentTranslateX <= -trackWidth) {
+                isDragging = false;
+                finishGame();
+            }
+            
+            if (hasMoved && e.cancelable) {
+                e.preventDefault();
+            }
+        }
+
+        function endDrag() {
+            isDragging = false;
+        }
+
+        function finishGame() {
+            isPlaying = false;
+            isManualMode = false;
+            toggleBtn.classList.add('hidden');
+            speedControls.classList.add('hidden');
+            container.classList.add('hidden');
+            showResultBtn.classList.remove('hidden');
+            document.getElementById('manualControlBtn').classList.remove('active');
+        }
+
+        toggleBtn.addEventListener('click', () => {
+            if (!animation) return;
+
+            if (isPlaying) {
+                updateCurrentPosFromAnimation();
+                animation.pause();
+                toggleBtn.textContent = 'Play';
+                toggleBtn.style.background = 'linear-gradient(135deg, #8E78FF, #6C5CE7)';
+            } else {
+                animation.play();
+                toggleBtn.textContent = 'Pause';
+                toggleBtn.style.background = '#A3DE83';
+            }
+            isPlaying = !isPlaying;
+        });
+
+        showResultBtn.addEventListener('click', () => {
+            showResultBtn.classList.add('hidden');
+            resultTextArea.style.display = 'block';
+            tryAgainBtn.classList.remove('hidden'); 
+            generateFinalText();
+        });
+
+        tryAgainBtn.addEventListener('click', () => {
+            resultTextArea.style.display = 'none';
+            tryAgainBtn.classList.add('hidden');
+            toggleBtn.classList.remove('hidden');
+            speedControls.classList.remove('hidden');
+            container.classList.remove('hidden');
+            container.classList.remove('manual-mode'); 
+            
+            toggleBtn.textContent = 'Play';
+            toggleBtn.style.background = 'linear-gradient(135deg, #8E78FF, #6C5CE7)';
+            toggleBtn.disabled = false;
+            isPlaying = false;
+            isManualMode = false;
+
+            buildDOM();
+            
+            currentSpeed = 0.1;
+            currentTranslateX = container.offsetWidth;
+            track.style.transform = `translateX(${currentTranslateX}px)`;
+            
+            init(); 
+        });
+
+        function generateFinalText() {
+            resultTextArea.innerHTML = '';
+            let paragraph = document.createElement('p');
+            
+            for (let i = 0; i < textStructure.length; i++) {
+                const item = textStructure[i];
+                let nodeToInsert = null;
+
+                if (item.type === 'text') {
+                    nodeToInsert = document.createTextNode(item.content);
+                } else if (item.type === 'choice') {
+                    const userSelection = userChoices[item.id];
+                    const span = document.createElement('span');
+                    
+                    if (userSelection) {
+                        span.textContent = userSelection;
+                        if (userSelection === item.correctAnswer) {
+                            span.className = 'correct-answer';
+                        } else {
+                            span.className = 'wrong-choice-text';
+                        }
+                    } else {
+                        span.className = 'missing-answer';
+                        span.innerHTML = '&nbsp;'; 
+                    }
+                    nodeToInsert = span;
+                }
+
+                if (nodeToInsert) {
+                    paragraph.appendChild(nodeToInsert);
+                    
+                    // Логика пробелов: добавляем пробел, если следующий элемент НЕ знак препинания
+                    // и текущий элемент не начало чего-то, что требует слияния (упрощенно: всегда добавляем, если след не точка)
+                    if (i < textStructure.length - 1) {
+                        const nextItem = textStructure[i+1];
+                        // Если следующий элемент - текст и он начинается с знака препинания, пробел не ставим
+                        if (nextItem.type === 'text' && /^[.,!?;:]/.test(nextItem.content)) {
+                            // no space
+                        } else {
+                            paragraph.appendChild(document.createTextNode(" "));
+                        }
+                    }
+                }
+            }
+
+            resultTextArea.appendChild(paragraph);
+        }
+
+        init();
+    </script>
+</body>
+</html>
